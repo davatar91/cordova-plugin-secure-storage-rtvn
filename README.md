@@ -1,0 +1,1 @@
+# cordova-plugin-secure-storage-rtvn
