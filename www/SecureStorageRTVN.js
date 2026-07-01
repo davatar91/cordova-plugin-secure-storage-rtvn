@@ -66,5 +66,10 @@ module.exports = {
   has: function(key, success, failure) {
     requireKey(key);
     return callNative('has', [key], success, failure);
+  },
+
+  canRead: function(key, success, failure) {
+    requireKey(key);
+    return callNative('canRead', [key], success, failure);
   }
 };

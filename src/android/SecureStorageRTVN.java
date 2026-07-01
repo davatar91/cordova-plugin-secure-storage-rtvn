@@ -42,6 +42,7 @@ public class SecureStorageRTVN extends CordovaPlugin {
     private static final String VERSION_AES_GCM = "v1";
     private static final int GCM_IV_SIZE_BYTES = 12;
     private static final int GCM_TAG_SIZE_BITS = 128;
+    private static final Object KEY_LOCK = new Object();
 
     @Override
     public boolean execute(final String action, final JSONArray args, final CallbackContext callbackContext) {
@@ -68,6 +69,9 @@ public class SecureStorageRTVN extends CordovaPlugin {
                     } else if ("has".equals(action)) {
                         boolean exists = has(args.getString(0));
                         callbackContext.sendPluginResult(new PluginResult(PluginResult.Status.OK, exists));
+                    } else if ("canRead".equals(action)) {
+                        boolean readable = canRead(args.getString(0));
+                        callbackContext.sendPluginResult(new PluginResult(PluginResult.Status.OK, readable));
                     } else {
                         callbackContext.error("INVALID_ACTION");
                     }
@@ -101,6 +105,20 @@ public class SecureStorageRTVN extends CordovaPlugin {
 
     private boolean has(String key) {
         return getPrefs().contains(storageKey(key));
+    }
+
+    private boolean canRead(String key) {
+        String encryptedValue = getPrefs().getString(storageKey(key), null);
+        if (encryptedValue == null) {
+            return false;
+        }
+
+        try {
+            decrypt(encryptedValue);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void clear() {
@@ -144,10 +162,12 @@ public class SecureStorageRTVN extends CordovaPlugin {
     }
 
     private SecretKey getOrCreateSecretKey() throws Exception {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            return getOrCreateKeystoreAesKey();
+        synchronized (KEY_LOCK) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                return getOrCreateKeystoreAesKey();
+            }
+            return getOrCreateWrappedAesKey();
         }
-        return getOrCreateWrappedAesKey();
     }
 
     @TargetApi(Build.VERSION_CODES.M)

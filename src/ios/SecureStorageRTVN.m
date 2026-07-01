@@ -102,6 +102,32 @@
     [self.commandDelegate sendPluginResult:pluginResult callbackId:command.callbackId];
 }
 
+- (void)canRead:(CDVInvokedUrlCommand *)command {
+    NSString *key = [self stringArgumentAtIndex:0 command:command];
+    if (key == nil) {
+        [self sendError:@"INVALID_ARGUMENTS" callbackId:command.callbackId];
+        return;
+    }
+
+    NSMutableDictionary *query = [self baseQueryForKey:key];
+    query[(__bridge id)kSecReturnData] = @YES;
+    query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
+
+    CFTypeRef result = NULL;
+    OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &result);
+    BOOL readable = NO;
+    if (status == errSecSuccess && result != NULL) {
+        NSData *data = (__bridge_transfer NSData *)result;
+        NSString *value = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+        readable = value != nil;
+    } else if (result != NULL) {
+        CFRelease(result);
+    }
+
+    CDVPluginResult *pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK messageAsBool:readable];
+    [self.commandDelegate sendPluginResult:pluginResult callbackId:command.callbackId];
+}
+
 - (NSString *)stringArgumentAtIndex:(NSUInteger)index command:(CDVInvokedUrlCommand *)command {
     if (command.arguments.count <= index) {
         return nil;

@@ -66,7 +66,15 @@ Returns the stored string. If the key does not exist, the Promise is rejected wi
 const exists = await cordova.plugins.SecureStorageRTVN.has('key');
 ```
 
-Returns `true` or `false`.
+Returns `true` if an encrypted value exists for the key. This method does not decrypt the value, so it is fast but does not prove that the value is still readable.
+
+### canRead
+
+```js
+const readable = await cordova.plugins.SecureStorageRTVN.canRead('key');
+```
+
+Returns `true` only when a value exists and can be read/decrypted successfully. Use this when you need to detect stale or corrupted secure-storage data after device restore, OS update, vendor Keystore issues, or manual data migration.
 
 ### remove
 
@@ -96,6 +104,12 @@ async function saveSession(session) {
 }
 
 async function loadSession() {
+  const readable = await secureStorage.canRead('refresh_token');
+  if (!readable) {
+    await secureStorage.clear();
+    throw new Error('Secure storage data is not readable');
+  }
+
   return {
     refreshToken: await secureStorage.get('refresh_token'),
     deviceSecret: await secureStorage.get('device_secret'),
@@ -146,7 +160,15 @@ async function login(username, password) {
 }
 
 async function restoreSession() {
-  const refreshToken = await secureStorage.get('refresh_token');
+  let refreshToken;
+  try {
+    refreshToken = await secureStorage.get('refresh_token');
+  } catch (error) {
+    if (error !== 'NOT_FOUND') {
+      await secureStorage.clear();
+    }
+    throw error;
+  }
 
   const response = await fetch(API_URL + '/api/token/refresh', {
     method: 'POST',
@@ -196,10 +218,15 @@ async function logout() {
 - Never send secrets in URL query strings such as `?token=...`.
 - Send access tokens with `Authorization: Bearer <token>`.
 - Do not log secrets, passwords, authorization headers, or full URLs containing sensitive parameters.
+- Treat any read/decrypt error other than `NOT_FOUND` as a reason to clear local secure data and require login again.
 
 ## Android notes
 
 The plugin stores encrypted values in private `SharedPreferences` and excludes the plugin storage file from Android Auto Backup by setting `android:fullBackupContent`.
+
+Android key creation is synchronized internally to avoid race conditions when multiple plugin calls run at the same time during app startup.
+
+`has(key)` checks whether encrypted data exists in `SharedPreferences`. `canRead(key)` attempts to decrypt the value, so it is the safer choice when recovering a session.
 
 If your app already defines `android:fullBackupContent`, Cordova may report an `edit-config` conflict. In that case, merge this exclusion into your existing backup XML file:
 
@@ -239,4 +266,3 @@ cordova plugin add https://github.com/davatar91/cordova-plugin-secure-storage-rt
 ## License
 
 MIT
-# cordova-plugin-secure-storage-rtvn

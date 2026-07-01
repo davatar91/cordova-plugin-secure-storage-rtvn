@@ -25,7 +25,16 @@ async function login(username, password) {
 }
 
 async function restoreSession() {
-  var refreshToken = await secureStorage.get('refresh_token');
+  var refreshToken;
+  try {
+    refreshToken = await secureStorage.get('refresh_token');
+  } catch (error) {
+    if (error !== 'NOT_FOUND') {
+      await secureStorage.clear();
+    }
+    throw error;
+  }
+
   var response = await fetch(API_URL + '/api/token/refresh', {
     method: 'POST',
     headers: {
