@@ -1,0 +1,36 @@
+{
+  "name": "cordova-plugin-secure-storage-rtvn",
+  "version": "1.0.0",
+  "description": "Secure key-value storage for Cordova using Android Keystore and iOS Keychain.",
+  "cordova": {
+    "id": "cordova-plugin-secure-storage-rtvn",
+    "platforms": [
+      "android",
+      "ios"
+    ]
+  },
+  "keywords": [
+    "cordova",
+    "secure-storage",
+    "key-value",
+    "secret-storage",
+    "android-keystore",
+    "ios-keychain",
+    "keychain",
+    "keystore"
+  ],
+  "engines": {
+    "cordova": ">=10.0.0",
+    "cordova-android": ">=10.0.0",
+    "cordova-ios": ">=6.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davatar91/cordova-plugin-secure-storage-rtvn.git"
+  },
+  "bugs": {
+    "url": "https://github.com/davatar91/cordova-plugin-secure-storage-rtvn/issues"
+  },
+  "author": "RTVN",
+  "license": "MIT"
+}

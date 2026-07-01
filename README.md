@@ -1,0 +1,241 @@
+# cordova-plugin-secure-storage-rtvn
+
+Secure key-value storage for Cordova apps.
+
+This plugin stores small sensitive values by key using native platform protection:
+
+- Android: Android Keystore + AES-GCM encrypted private SharedPreferences.
+- iOS: Keychain `kSecClassGenericPassword`.
+
+It is suitable for refresh tokens, session identifiers, device secrets, user preferences that must not be exposed, or other small string values. It is not a database and should not be used for large files.
+
+## Install
+
+From a local folder:
+
+```bash
+cordova plugin add ./cordova-plugin-secure-storage-rtvn
+```
+
+From GitHub:
+
+```bash
+cordova plugin add https://github.com/davatar91/cordova-plugin-secure-storage-rtvn.git
+```
+
+From npm, after publishing:
+
+```bash
+cordova plugin add cordova-plugin-secure-storage-rtvn
+```
+
+## Supported platforms
+
+- `cordova-android >= 10.0.0`
+- `cordova-ios >= 6.0.0`
+
+## API
+
+The plugin is available at:
+
+```js
+cordova.plugins.SecureStorageRTVN
+```
+
+All methods return a Promise and also accept optional success/error callbacks.
+
+### set
+
+```js
+await cordova.plugins.SecureStorageRTVN.set('key', 'value');
+```
+
+Stores a string value under a string key.
+
+### get
+
+```js
+const value = await cordova.plugins.SecureStorageRTVN.get('key');
+```
+
+Returns the stored string. If the key does not exist, the Promise is rejected with `NOT_FOUND`.
+
+### has
+
+```js
+const exists = await cordova.plugins.SecureStorageRTVN.has('key');
+```
+
+Returns `true` or `false`.
+
+### remove
+
+```js
+await cordova.plugins.SecureStorageRTVN.remove('key');
+```
+
+Deletes one stored value. Removing a missing key is treated as success.
+
+### clear
+
+```js
+await cordova.plugins.SecureStorageRTVN.clear();
+```
+
+Deletes all values stored by this plugin.
+
+## Example
+
+```js
+const secureStorage = cordova.plugins.SecureStorageRTVN;
+
+async function saveSession(session) {
+  await secureStorage.set('refresh_token', session.refreshToken);
+  await secureStorage.set('device_secret', session.deviceSecret);
+  await secureStorage.set('customer_code', session.customerCode);
+}
+
+async function loadSession() {
+  return {
+    refreshToken: await secureStorage.get('refresh_token'),
+    deviceSecret: await secureStorage.get('device_secret'),
+    customerCode: await secureStorage.get('customer_code')
+  };
+}
+
+async function clearSession() {
+  await secureStorage.remove('refresh_token');
+  await secureStorage.remove('device_secret');
+  await secureStorage.remove('customer_code');
+}
+```
+
+Callback style:
+
+```js
+cordova.plugins.SecureStorageRTVN.get(
+  'refresh_token',
+  function(value) {
+    console.log('Value loaded');
+  },
+  function(error) {
+    console.log('Value not available: ' + error);
+  }
+);
+```
+
+## Recommended session flow
+
+```js
+var accessToken = null;
+var secureStorage = cordova.plugins.SecureStorageRTVN;
+
+async function login(username, password) {
+  const response = await fetch(API_URL + '/api/login', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ username, password })
+  });
+
+  const data = await response.json();
+  accessToken = data.accessToken;
+
+  await secureStorage.set('refresh_token', data.refreshToken);
+}
+
+async function restoreSession() {
+  const refreshToken = await secureStorage.get('refresh_token');
+
+  const response = await fetch(API_URL + '/api/token/refresh', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ refreshToken })
+  });
+
+  const data = await response.json();
+  accessToken = data.accessToken;
+
+  if (data.refreshToken) {
+    await secureStorage.set('refresh_token', data.refreshToken);
+  }
+}
+
+async function apiFetch(path, options) {
+  options = options || {};
+  options.headers = options.headers || {};
+  options.headers.Authorization = 'Bearer ' + accessToken;
+  return fetch(API_URL + path, options);
+}
+
+async function logout() {
+  try {
+    await fetch(API_URL + '/api/logout', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + accessToken
+      }
+    });
+  } finally {
+    accessToken = null;
+    await secureStorage.remove('refresh_token');
+  }
+}
+```
+
+## Security guidance
+
+- Store only small sensitive values.
+- Do not store user passwords.
+- Keep access tokens in memory and give them short lifetimes.
+- Store refresh tokens with this plugin, then rotate and revoke them server-side where possible.
+- Never store secrets in `localStorage`, `sessionStorage`, plain SQLite, plain files, or normal `SharedPreferences`.
+- Never send secrets in URL query strings such as `?token=...`.
+- Send access tokens with `Authorization: Bearer <token>`.
+- Do not log secrets, passwords, authorization headers, or full URLs containing sensitive parameters.
+
+## Android notes
+
+The plugin stores encrypted values in private `SharedPreferences` and excludes the plugin storage file from Android Auto Backup by setting `android:fullBackupContent`.
+
+If your app already defines `android:fullBackupContent`, Cordova may report an `edit-config` conflict. In that case, merge this exclusion into your existing backup XML file:
+
+```xml
+<exclude domain="sharedpref" path="rtvn_secure_storage.xml" />
+```
+
+If your app targets Android 12+ and already uses `android:dataExtractionRules`, add the same exclusion to your `cloud-backup` and `device-transfer` sections.
+
+## iOS notes
+
+The plugin stores values in Keychain with:
+
+```text
+kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+```
+
+This keeps values on the same device and avoids iCloud Keychain synchronization.
+
+## Publish to GitHub
+
+```bash
+git init
+git add .
+git commit -m "Initial secure storage plugin"
+git branch -M main
+git remote add origin https://github.com/davatar91/cordova-plugin-secure-storage-rtvn.git
+git push -u origin main
+```
+
+Then install in a Cordova app:
+
+```bash
+cordova plugin add https://github.com/davatar91/cordova-plugin-secure-storage-rtvn.git
+```
+
+## License
+
+MIT

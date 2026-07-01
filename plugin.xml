@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin id="cordova-plugin-secure-storage-rtvn"
+        version="1.0.0"
+        xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <name>SecureStorageRTVN</name>
+    <description>Secure key-value storage for Cordova using Android Keystore and iOS Keychain.</description>
+    <license>MIT</license>
+    <keywords>cordova,secure-storage,key-value,secret-storage,android-keystore,ios-keychain,keychain,keystore</keywords>
+    <repo>https://github.com/davatar91/cordova-plugin-secure-storage-rtvn</repo>
+    <issue>https://github.com/davatar91/cordova-plugin-secure-storage-rtvn/issues</issue>
+
+    <engines>
+        <engine name="cordova" version=">=10.0.0" />
+        <engine name="cordova-android" version=">=10.0.0" />
+        <engine name="cordova-ios" version=">=6.0.0" />
+    </engines>
+
+    <js-module src="www/SecureStorageRTVN.js" name="SecureStorageRTVN">
+        <clobbers target="cordova.plugins.SecureStorageRTVN" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="SecureStorageRTVN">
+                <param name="android-package" value="vn.rtvn.cordova.securestorage.SecureStorageRTVN" />
+            </feature>
+        </config-file>
+
+        <edit-config file="AndroidManifest.xml" mode="merge" target="/manifest/application">
+            <application android:fullBackupContent="@xml/rtvn_secure_storage_backup_rules" />
+        </edit-config>
+
+        <source-file src="src/android/SecureStorageRTVN.java"
+                     target-dir="app/src/main/java/vn/rtvn/cordova/securestorage" />
+
+        <resource-file src="src/android/res/xml/rtvn_secure_storage_backup_rules.xml"
+                       target="app/src/main/res/xml/rtvn_secure_storage_backup_rules.xml" />
+    </platform>
+
+    <platform name="ios">
+        <config-file target="config.xml" parent="/*">
+            <feature name="SecureStorageRTVN">
+                <param name="ios-package" value="SecureStorageRTVN" />
+            </feature>
+        </config-file>
+
+        <header-file src="src/ios/SecureStorageRTVN.h" />
+        <source-file src="src/ios/SecureStorageRTVN.m" />
+    </platform>
+</plugin>
