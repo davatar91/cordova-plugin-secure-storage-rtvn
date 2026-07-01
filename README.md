@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # cordova-plugin-secure-storage-rtvn
 
 Secure key-value storage for Cordova apps.
@@ -239,3 +240,6 @@ cordova plugin add https://github.com/davatar91/cordova-plugin-secure-storage-rt
 ## License
 
 MIT
+=======
+# cordova-plugin-secure-storage-rtvn
+>>>>>>> 81b1ef75429a8427c4825cebb8c6778f0f08d83a
