@@ -228,12 +228,14 @@ Android key creation is synchronized internally to avoid race conditions when mu
 
 `has(key)` checks whether encrypted data exists in `SharedPreferences`. `canRead(key)` attempts to decrypt the value, so it is the safer choice when recovering a session.
 
-To prevent `<edit-config>` conflict errors when installing with other Cordova plugins, this plugin does not enforce `android:fullBackupContent` on the `<application>` tag. If you wish to configure backup rules in your main app's `config.xml`, you can add:
+To prevent `<edit-config>` conflict errors when installing with other Cordova plugins, this plugin does not enforce `android:fullBackupContent` on the `<application>` tag. If you wish to disable Android Auto Backup in your main app's `config.xml`, make sure your root `<widget>` tag has `xmlns:android="http://schemas.android.com/apk/res/android"` and add inside `<platform name="android">`:
 
 ```xml
-<edit-config file="AndroidManifest.xml" mode="merge" target="/manifest/application">
-    <application android:fullBackupContent="@xml/rtvn_secure_storage_backup_rules" />
-</edit-config>
+<platform name="android">
+    <edit-config file="AndroidManifest.xml" mode="merge" target="/manifest/application">
+        <application android:fullBackupContent="false" />
+    </edit-config>
+</platform>
 ```
 
 Or merge this exclusion into your app's existing backup XML file:
