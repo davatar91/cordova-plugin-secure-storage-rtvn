@@ -222,19 +222,27 @@ async function logout() {
 
 ## Android notes
 
-The plugin stores encrypted values in private `SharedPreferences` and excludes the plugin storage file from Android Auto Backup by setting `android:fullBackupContent`.
+The plugin stores encrypted values in private `SharedPreferences`.
 
 Android key creation is synchronized internally to avoid race conditions when multiple plugin calls run at the same time during app startup.
 
 `has(key)` checks whether encrypted data exists in `SharedPreferences`. `canRead(key)` attempts to decrypt the value, so it is the safer choice when recovering a session.
 
-If your app already defines `android:fullBackupContent`, Cordova may report an `edit-config` conflict. In that case, merge this exclusion into your existing backup XML file:
+To prevent `<edit-config>` conflict errors when installing with other Cordova plugins, this plugin does not enforce `android:fullBackupContent` on the `<application>` tag. If you wish to configure backup rules in your main app's `config.xml`, you can add:
+
+```xml
+<edit-config file="AndroidManifest.xml" mode="merge" target="/manifest/application">
+    <application android:fullBackupContent="@xml/rtvn_secure_storage_backup_rules" />
+</edit-config>
+```
+
+Or merge this exclusion into your app's existing backup XML file:
 
 ```xml
 <exclude domain="sharedpref" path="rtvn_secure_storage.xml" />
 ```
 
-If your app targets Android 12+ and already uses `android:dataExtractionRules`, add the same exclusion to your `cloud-backup` and `device-transfer` sections.
+If your app targets Android 12+ and uses `android:dataExtractionRules`, add the same exclusion to your `cloud-backup` and `device-transfer` sections.
 
 ## iOS notes
 

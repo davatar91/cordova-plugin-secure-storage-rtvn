@@ -28,10 +28,6 @@
             </feature>
         </config-file>
 
-        <edit-config file="AndroidManifest.xml" mode="merge" target="/manifest/application">
-            <application android:fullBackupContent="@xml/rtvn_secure_storage_backup_rules" />
-        </edit-config>
-
         <source-file src="src/android/SecureStorageRTVN.java"
                      target-dir="app/src/main/java/vn/rtvn/cordova/securestorage" />
 
