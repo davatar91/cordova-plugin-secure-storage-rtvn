@@ -40,7 +40,6 @@ public class SecureStorageRTVN extends CordovaPlugin {
     private static final String WRAPPED_AES_KEY = "__wrapped_aes_key";
     private static final String ENTRY_PREFIX = "entry_";
     private static final String VERSION_AES_GCM = "v1";
-    private static final int GCM_IV_SIZE_BYTES = 12;
     private static final int GCM_TAG_SIZE_BITS = 128;
     private static final Object KEY_LOCK = new Object();
 
@@ -135,11 +134,13 @@ public class SecureStorageRTVN extends CordovaPlugin {
 
     private String encrypt(String plainText) throws Exception {
         SecretKey key = getOrCreateSecretKey();
-        byte[] iv = new byte[GCM_IV_SIZE_BYTES];
-        new SecureRandom().nextBytes(iv);
 
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_SIZE_BITS, iv));
+        cipher.init(Cipher.ENCRYPT_MODE, key);
+        byte[] iv = cipher.getIV();
+        if (iv == null || iv.length == 0) {
+            throw new IllegalStateException("AES-GCM IV was not generated");
+        }
         byte[] cipherText = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
 
         return VERSION_AES_GCM + ":" + encode(iv) + ":" + encode(cipherText);
